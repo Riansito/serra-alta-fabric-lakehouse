@@ -38,12 +38,14 @@ serra-alta-fabric-lakehouse/
 ├── .env.example
 ├── .gitignore
 ├── docs/
-│   ├── architecture.md           # Panorama detalhado dos pipelines, tabelas e regras
-│   └── 01_ingest_watermark_guide.md # Passo a passo do pipeline de ingestão incremental
+│   ├── architecture.md              # Panorama detalhado dos pipelines, tabelas e regras
+│   ├── 01_ingest_watermark_guide.md # Passo a passo do pipeline de ingestão incremental
+│   └── 02_raw_to_bronze_guide.md    # Passo a passo da camada Bronze particionada
 ├── fabric/
 │   └── notebooks/
 │       ├── nb_00_get_watermarks.py    # Lê/inicializa meta.watermark_control
-│       └── nb_00_update_watermarks.py # Atualiza watermarks via Delta MERGE
+│       ├── nb_00_update_watermarks.py # Atualiza watermarks via Delta MERGE
+│       └── nb_01_raw_to_bronze.py     # Raw (Parquet) -> Bronze (Delta particionado)
 └── postgres/
     ├── sql/
     │   └── 01_init_schema.sql    # DDL das 9 tabelas OLTP no Postgres + índices
@@ -58,6 +60,7 @@ serra-alta-fabric-lakehouse/
 
 - [docs/architecture.md](docs/architecture.md) — Estratégia completa de orquestração, ingestão, particionamento, tratamento na Silver e modelagem Star Schema da Gold.
 - [docs/01_ingest_watermark_guide.md](docs/01_ingest_watermark_guide.md) — Guia passo a passo da ingestão incremental via Watermark no Microsoft Fabric.
+- [docs/02_raw_to_bronze_guide.md](docs/02_raw_to_bronze_guide.md) — Guia passo a passo da camada Bronze particionada e idempotente.
 
 ---
 
