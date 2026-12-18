@@ -80,8 +80,11 @@ serra-alta-fabric-lakehouse/
 3. Rode a carga histórica inicial:
    ```bash
    uv run --with "psycopg[binary]" --with faker --with python-dotenv python3 postgres/seed/generate_data.py --mode initial
+
    ```
 4. Simule um novo dia operacional (novos pedidos, novos clientes e mudanças de status) para testar a incrementalidade:
    ```bash
    uv run --with "psycopg[binary]" --with faker --with python-dotenv python3 postgres/seed/generate_data.py --mode incremental --date 2026-12-16
    ```
+foto dos pipelines no orquestrador todos prontos= <img width="1917" height="852" alt="image" src="https://github.com/user-attachments/assets/ee51d9d6-862e-4783-b6f4-b3e9368ec9e8" />
+foto so do pipeline do postgres pra o raw posi ele eh o mais complexo o ja qeu os outros so são notebooks= <img width="1231" height="342" alt="image" src="https://github.com/user-attachments/assets/45b842d9-002e-4acf-9766-3b2e2a646b0a" />
