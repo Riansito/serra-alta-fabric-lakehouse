@@ -77,7 +77,7 @@ flowchart TB
 
 ## 5. Etapa 4 — Silver → Gold (`Tables/gold.*`)
 
-Modelagem dimensional em **Star Schema** (com múltiplas Fatos compartilhando Dimensões conformadas) otimizada para **Power BI Direct Lake**:
+Modelagem dimensional em **Star Schema** (com múltiplas Fatos compartilhando Dimensões conformadas) atualizada de forma **incremental via `MERGE`** (lendo apenas alterações da Silver com `_silver_updated_at > MAX(_gold_updated_at)` e preservando *surrogate keys* existentes), otimizada para **Power BI Direct Lake**:
 
 ```mermaid
 flowchart LR

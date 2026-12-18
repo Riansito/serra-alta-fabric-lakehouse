@@ -13,7 +13,7 @@ flowchart LR
     PG[("Neon PostgreSQL<br/>(9 tabelas 3FN)")] -->|"pl_ingest_postgres_raw<br/>(Watermark Incremental)"| RAW["OneLake Files/raw/<br/>(Parquet por ano/mês/dia)"]
     RAW -->|"Notebook 01<br/>Append / replaceWhere"| BRONZE[("Tables: bronze.*<br/>Delta particionada por data")]
     BRONZE -->|"Notebook 02<br/>Limpeza + Dedup + MERGE"| SILVER[("Tables: silver.*<br/>Dados confiáveis e tipados")]
-    SILVER -->|"Notebook 03<br/>Star Schema"| GOLD[("Tables: gold.*<br/>Fatos & Dimensões")]
+    SILVER -->|"Notebook 03<br/>Star Schema + MERGE"| GOLD[("Tables: gold.*<br/>Fatos & Dimensões")]
     GOLD --> PBI["Power BI<br/>(Direct Lake)"]
 ```
 
@@ -26,7 +26,7 @@ flowchart LR
 | **Raw** | `Files/raw/postgres/` | Parquet | Landing zone organizada por tabela e data (`ano=YYYY/mes=MM/dia=DD`) |
 | **Bronze** | `Tables` (`bronze.*`) | Delta Lake | Histórico fiel com metadados técnicos, carga incremental e particionada por `_ingestion_date` |
 | **Silver** | `Tables` (`silver.*`) | Delta Lake | Padronização de textos/UFs, tratamento de nulos, deduplicação e `MERGE` (upsert) |
-| **Gold** | `Tables` (`gold.*`) | Delta Lake | Modelo dimensional (*Star Schema*) com múltiplas Fatos e Dimensões conformadas |
+| **Gold** | `Tables` (`gold.*`) | Delta Lake | Modelo dimensional (*Star Schema*) atualizado via `MERGE` incremental com múltiplas Fatos e Dimensões conformadas |
 
 ---
 
@@ -41,13 +41,15 @@ serra-alta-fabric-lakehouse/
 │   ├── architecture.md              # Panorama detalhado dos pipelines, tabelas e regras
 │   ├── 01_ingest_watermark_guide.md # Passo a passo do pipeline de ingestão incremental
 │   ├── 02_raw_to_bronze_guide.md    # Passo a passo da camada Bronze particionada
-│   └── 03_bronze_to_silver_guide.md # Passo a passo da camada Silver (limpeza e MERGE)
+│   ├── 03_bronze_to_silver_guide.md # Passo a passo da camada Silver (limpeza e MERGE)
+│   └── 04_silver_to_gold_and_orchestrator_guide.md # Star Schema Gold e Orquestrador
 ├── fabric/
 │   └── notebooks/
 │       ├── nb_00_get_watermarks.py    # Lê/inicializa meta.watermark_control
 │       ├── nb_00_update_watermarks.py # Atualiza watermarks via Delta MERGE
 │       ├── nb_01_raw_to_bronze.py     # Raw (Parquet) -> Bronze (Delta particionado)
-│       └── nb_02_bronze_to_silver.py  # Bronze -> Silver (limpeza, dedup e MERGE)
+│       ├── nb_02_bronze_to_silver.py  # Bronze -> Silver (limpeza, dedup e MERGE)
+│       └── nb_03_silver_to_gold.py    # Silver -> Gold (Star Schema + MERGE incremental)
 └── postgres/
     ├── sql/
     │   └── 01_init_schema.sql    # DDL das 9 tabelas OLTP no Postgres + índices
@@ -64,6 +66,7 @@ serra-alta-fabric-lakehouse/
 - [docs/01_ingest_watermark_guide.md](docs/01_ingest_watermark_guide.md) — Guia passo a passo da ingestão incremental via Watermark no Microsoft Fabric.
 - [docs/02_raw_to_bronze_guide.md](docs/02_raw_to_bronze_guide.md) — Guia passo a passo da camada Bronze particionada e idempotente.
 - [docs/03_bronze_to_silver_guide.md](docs/03_bronze_to_silver_guide.md) — Guia passo a passo da camada Silver (limpeza, padronização e `MERGE` incremental).
+- [docs/04_silver_to_gold_and_orchestrator_guide.md](docs/04_silver_to_gold_and_orchestrator_guide.md) — Guia passo a passo da camada Gold (*Star Schema* incremental) e do `pl_master_orchestrator`.
 
 ---
 
