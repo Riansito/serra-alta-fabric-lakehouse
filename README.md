@@ -48,6 +48,10 @@ flowchart LR
     SILVER -->|"pl_silver_to_gold<br/>(nb_03: Star Schema + MERGE)"| GOLD[("Tables: gold.*<br/>5 Dimensões + 3 Fatos")]
 ```
 
+## Ilustração da Arquitetura
+
+<img width="1672" height="941" alt="Arquitetura Lakehouse da Serra Alta Coffee" src="https://github.com/user-attachments/assets/b4a689e7-7e14-463e-a118-32e50199c888" />
+
 ---
 
 # ⚙ Tecnologias Utilizadas
@@ -340,6 +344,3 @@ uv run pytest
 # 👨‍💻 Autor
 
 **Rian Freires Da Costa Silva**
-
-
-<img width="1672" height="941" alt="Arquitetura Lakehouse da Serra Alta Coffee" src="https://github.com/user-attachments/assets/b4a689e7-7e14-463e-a118-32e50199c888" />
