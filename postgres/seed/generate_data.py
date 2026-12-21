@@ -30,6 +30,17 @@ def money(val: float | Decimal) -> Decimal:
     return Decimal(str(val)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+def classify_sku_category(sku: str) -> str:
+    """Map product SKU prefix to normalized product category key."""
+    if "GR1K" in sku:
+        return "grains_1kg"
+    if "GR250" in sku:
+        return "grains_250g"
+    if "CAP" in sku:
+        return "capsules"
+    return "accessories"
+
+
 def exec_many_returning_ids(
     cur: psycopg.Cursor[Any],
     sql: str,
@@ -197,11 +208,13 @@ def seed_reference_data(cur: psycopg.Cursor[Any], base_ts: datetime) -> dict[str
         {
             "product_id": pid,
             "sku": sku,
-            "category_norm": "grains_1kg" if "GR1K" in sku else ("grains_250g" if "GR250" in sku else ("capsules" if "CAP" in sku else "accessories")),
+            "category_norm": classify_sku_category(sku),
             "list_price": Decimal(str(price)),
             "pop_weight": pop_weight,
         }
-        for pid, (_, sku, _, _, _, _, _, price, pop_weight) in zip(product_ids, products_catalog)
+        for pid, (_, sku, _, _, _, _, _, price, pop_weight) in zip(
+            product_ids, products_catalog, strict=True
+        )
     ]
 
     stores_data = [
@@ -223,7 +236,7 @@ def seed_reference_data(cur: psycopg.Cursor[Any], base_ts: datetime) -> dict[str
     )
     stores_meta = [
         {"store_id": sid, "store_code": code, "channel": channel}
-        for sid, (code, _, channel, _, _, _, _) in zip(store_ids, stores_data)
+        for sid, (code, _, channel, _, _, _, _) in zip(store_ids, stores_data, strict=True)
     ]
 
     plans_data = [
@@ -235,7 +248,9 @@ def seed_reference_data(cur: psycopg.Cursor[Any], base_ts: datetime) -> dict[str
     plan_ids = exec_many_returning_ids(
         cur,
         """
-        INSERT INTO subscription_plans (plan_name, billing_cycle, monthly_price, bags_per_delivery, is_active, updated_at)
+        INSERT INTO subscription_plans (
+            plan_name, billing_cycle, monthly_price, bags_per_delivery, is_active, updated_at
+        )
         VALUES (%s, %s, %s, %s, %s, %s)
         RETURNING plan_id
         """,
@@ -243,7 +258,7 @@ def seed_reference_data(cur: psycopg.Cursor[Any], base_ts: datetime) -> dict[str
     )
     plans_meta = [
         {"plan_id": pid, "plan_name": pname, "bags": bags, "price": mprice}
-        for pid, (pname, _, mprice, bags, _, _) in zip(plan_ids, plans_data)
+        for pid, (pname, _, mprice, bags, _, _) in zip(plan_ids, plans_data, strict=True)
     ]
 
     return {
@@ -329,7 +344,7 @@ def generate_customers(
         """,
         rows_to_insert,
     )
-    for rec, cid in zip(meta_records, cids):
+    for rec, cid in zip(meta_records, cids, strict=True):
         rec["customer_id"] = cid
     return meta_records
 
@@ -489,9 +504,15 @@ def build_order_spec(
     if store_code == "B2B-DIR":
         method_raw = rng.choices(["boleto", "pix", "credit_card"], weights=[0.45, 0.35, 0.20], k=1)[0]
     elif store["channel"] == "physical_store":
-        method_raw = rng.choices(["credit_card", "pix", "Credit Card", "PIX"], weights=[0.50, 0.35, 0.08, 0.07], k=1)[0]
+        method_raw = rng.choices(
+            ["credit_card", "pix", "Credit Card", "PIX"], weights=[0.50, 0.35, 0.08, 0.07], k=1
+        )[0]
     else:
-        method_raw = rng.choices(["credit_card", "pix", "boleto", "PIX", "Credit Card"], weights=[0.48, 0.34, 0.08, 0.05, 0.05], k=1)[0]
+        method_raw = rng.choices(
+            ["credit_card", "pix", "boleto", "PIX", "Credit Card"],
+            weights=[0.48, 0.34, 0.08, 0.05, 0.05],
+            k=1,
+        )[0]
 
     method_norm = method_raw.lower().replace(" ", "_")
 
@@ -559,7 +580,7 @@ def flush_order_specs(cur: psycopg.Cursor[Any], order_specs: list[dict[str, Any]
 
     all_items: list[tuple[Any, ...]] = []
     all_payments: list[tuple[Any, ...]] = []
-    for oid, spec in zip(order_ids, order_specs):
+    for oid, spec in zip(order_ids, order_specs, strict=True):
         for item in spec["items"]:
             all_items.append((oid, *item))
         for pay in spec["payments"]:
@@ -574,7 +595,9 @@ def flush_order_specs(cur: psycopg.Cursor[Any], order_specs: list[dict[str, Any]
     )
     cur.executemany(
         """
-        INSERT INTO payments (order_id, payment_method, installments, amount, gateway_fee, payment_status, paid_at, updated_at)
+        INSERT INTO payments (
+            order_id, payment_method, installments, amount, gateway_fee, payment_status, paid_at, updated_at
+        )
         VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
         """,
         all_payments,
@@ -637,7 +660,7 @@ def run_initial_seed(conn: psycopg.Connection[Any], seed_value: int = 42) -> Non
             """,
             sub_rows,
         )
-        for rec, sid in zip(sub_meta, sub_ids):
+        for rec, sid in zip(sub_meta, sub_ids, strict=True):
             rec["subscription_id"] = sid
 
         stores = meta["stores"]
@@ -741,7 +764,7 @@ def run_incremental_day(conn: psycopg.Connection[Any], target_date: date) -> Non
             {
                 "product_id": pid,
                 "sku": sku,
-                "category_norm": "grains_1kg" if "GR1K" in sku else ("grains_250g" if "GR250" in sku else ("capsules" if "CAP" in sku else "accessories")),
+                "category_norm": classify_sku_category(sku),
                 "list_price": price,
                 "pop_weight": 10.0,
             }
@@ -823,7 +846,12 @@ def main() -> None:
     load_dotenv()
     parser = argparse.ArgumentParser(description="Seed Serra Alta Coffee Co. OLTP Postgres database.")
     parser.add_argument("--mode", choices=["initial", "incremental"], default="initial")
-    parser.add_argument("--date", type=str, default=date.today().isoformat(), help="Target YYYY-MM-DD for incremental mode")
+    parser.add_argument(
+        "--date",
+        type=str,
+        default=date.today().isoformat(),
+        help="Target YYYY-MM-DD for incremental mode",
+    )
     args = parser.parse_args()
 
     db_url = os.getenv("DATABASE_URL")

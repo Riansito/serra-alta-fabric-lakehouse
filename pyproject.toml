@@ -1,0 +1,34 @@
+[project]
+name = "serra-alta-fabric-lakehouse"
+version = "0.1.0"
+description = "Serra Alta Coffee Co. - End-to-end PostgreSQL to Microsoft Fabric Lakehouse Medallion pipeline"
+requires-python = ">=3.11"
+dependencies = [
+    "faker>=28.0.0",
+    "psycopg[binary]>=3.2.0",
+    "python-dotenv>=1.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pyspark>=3.5.3",
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Notebooks do Fabric usam globais injetadas pelo runtime (spark, notebookutils, display)
+# e células de parâmetros antes dos imports.
+"fabric_workspace/notebooks/**/*.py" = ["F821", "E402", "E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v"

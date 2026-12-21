@@ -33,6 +33,7 @@ O objetivo deste projeto é construir um pipeline **modular, idempotente e incre
 * Construir a camada **Silver** aplicando deduplicação, limpeza de strings/UFs/nulos, padronização de domínios e **`MERGE INTO` (Upsert)**.
 * Modelar a camada **Gold** em **Star Schema** (5 Dimensões + 3 Fatos) com atualização **incremental via `MERGE`** e *surrogate keys* estáveis.
 * Orquestrar todo o fluxo de forma modular e dependente através do pipeline **`pl_orchestrator`** no Microsoft Fabric, com versionamento nativo via **Fabric Git Integration**.
+* Garantir qualidade de código, integridade estrutural dos artefatos do Fabric e validação das transformações Silver com **CI automatizado (GitHub Actions, Ruff e Pytest + PySpark local)**.
 
 ---
 
@@ -71,7 +72,9 @@ flowchart LR
 * `Faker` (geração de dados realistas, não uniformes e incrementais)
 * `python-dotenv` e `.env` (isolamento de credenciais)
 * `uv` (gerenciador de dependências Python)
-* Git & GitHub (fluxo com feature branches e Pull Requests)
+* `Ruff` (linter e verificação de qualidade de código)
+* `Pytest` (testes unitários, estruturais e PySpark local)
+* Git, GitHub e **GitHub Actions** (Integração Contínua - CI)
 
 ---
 
@@ -82,6 +85,12 @@ serra-alta-fabric-lakehouse/
 ├── README.md
 ├── .env.example
 ├── .gitignore
+├── pyproject.toml                               # Dependências e configuração do Ruff/Pytest
+├── uv.lock
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml                               # Pipeline de CI (Ruff + Pytest no GitHub Actions)
 │
 ├── docs/
 │   ├── architecture.md                          # Panorama detalhado da arquitetura e modelagem
@@ -105,12 +114,18 @@ serra-alta-fabric-lakehouse/
 │       ├── pl_silver_to_gold.DataPipeline/      # Orquestra nb_03_silver_to_gold
 │       └── pl_orchestrator.DataPipeline/        # Pipeline Orquestrador principal
 │
-└── postgres/
-    ├── sql/
-    │   └── 01_init_schema.sql                   # DDL das 9 tabelas OLTP no Postgres + índices
-    └── seed/
-        ├── generate_data.py                     # Carga histórica inicial e simulação de incrementos
-        └── requirements.txt
+├── postgres/
+│   ├── sql/
+│   │   └── 01_init_schema.sql                   # DDL das 9 tabelas OLTP no Postgres + índices
+│   └── seed/
+│       ├── generate_data.py                     # Carga histórica inicial e simulação de incrementos
+│       └── requirements.txt
+│
+└── tests/
+    ├── conftest.py                              # Fixture de SparkSession local (local[1])
+    ├── test_fabric_workspace.py                 # Integridade JSON/IDs dos Pipelines e Notebooks
+    ├── test_seed_generator.py                   # Testes do gerador transacional e regras B2B
+    └── test_silver_transformations.py           # Testes PySpark das limpezas da camada Silver
 ```
 
 ---
@@ -265,6 +280,14 @@ Todo o fluxo é coordenado pelo pipeline **`pl_orchestrator`**, que encadeia os 
 2. Configure as conexões no Fabric (Neon PostgreSQL + `Fabric Data Pipelines` para o orquestrador) e execute o **`pl_orchestrator`**.
 3. Valide os indicadores na camada Gold com as consultas SQL de verificação descritas no guia 04.
 
+## 3. Rodar Lint e Testes (CI Local)
+
+```bash
+uv sync --dev
+uv run ruff check .
+uv run pytest
+```
+
 ---
 
 # 🛡️ Boas Práticas Aplicadas
@@ -274,6 +297,7 @@ Todo o fluxo é coordenado pelo pipeline **`pl_orchestrator`**, que encadeia os 
 * **Orquestração Modular:** separação clara por responsabilidade (`pl_ingest_postgres_raw`, `pl_raw_to_bronze`, `pl_bronze_to_silver`, `pl_silver_to_gold`), permitindo reexecuções isoladas.
 * **Segurança de Credenciais:** connection strings isoladas em `.env` (protegido pelo `.gitignore`) com modelo `.env.example` documentado.
 * **Organização & GitOps no Fabric:** sincronização nativa do Workspace via **Fabric Git Integration** (versionando Notebooks e JSONs dos Pipelines em `fabric_workspace/`) + fluxo com *feature branches* e *Pull Requests*.
+* **Integração Contínua (CI):** workflow em `.github/workflows/ci.yml` executando `ruff` e `pytest` a cada push/PR — validando integridade dos `pipeline-content.json` e `logicalId`s do Fabric, lógica do gerador e transformações Silver em PySpark local.
 
 ---
 
@@ -282,7 +306,7 @@ Todo o fluxo é coordenado pelo pipeline **`pl_orchestrator`**, que encadeia os 
 * Conexão da camada Gold (`gold.fact_*` e `gold.dim_*`) a um **Semantic Model / Power BI** em modo **Direct Lake** para dashboards executivos (Receita, Margem, MRR, Churn e Taxas de Gateway).
 * Implementação de **SCD Type 2** na `gold.dim_customers` para rastrear histórico de mudanças de cidade/segmento ao longo do tempo.
 * Configuração de alertas automáticos de falha no `pl_orchestrator` (via Outlook/Teams no Fabric Data Pipeline).
-* Adição de testes automatizados de qualidade de dados com **Pytest** e **GitHub Actions (CI)**.
+* Implementação de **CD (Deploy Contínuo)** automatizado para promoção de workspaces no Fabric (`Dev → Prod` via `fabric-cicd` / APIs do Fabric).
 
 ---
 
