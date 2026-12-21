@@ -32,7 +32,7 @@ O objetivo deste projeto é construir um pipeline **modular, idempotente e incre
 * Construir a camada **Bronze** em **Delta Lake** particionada por `_ingestion_date`, com metadados técnicos de linhagem e **idempotência via `replaceWhere`**.
 * Construir a camada **Silver** aplicando deduplicação, limpeza de strings/UFs/nulos, padronização de domínios e **`MERGE INTO` (Upsert)**.
 * Modelar a camada **Gold** em **Star Schema** (5 Dimensões + 3 Fatos) com atualização **incremental via `MERGE`** e *surrogate keys* estáveis.
-* Orquestrar todo o fluxo de forma modular e dependente através do pipeline **`pl_master_orchestrator`** no Microsoft Fabric.
+* Orquestrar todo o fluxo de forma modular e dependente através do pipeline **`pl_orchestrator`** no Microsoft Fabric, com versionamento nativo via **Fabric Git Integration**.
 
 ---
 
@@ -90,13 +90,19 @@ serra-alta-fabric-lakehouse/
 │   ├── 03_bronze_to_silver_guide.md             # Guia da camada Silver (limpeza e MERGE)
 │   └── 04_silver_to_gold_and_orchestrator_guide.md # Guia da camada Gold e do Orquestrador
 │
-├── fabric/
-│   └── notebooks/
-│       ├── nb_00_get_watermarks.py              # Lê/inicializa meta.watermark_control
-│       ├── nb_00_update_watermarks.py           # Atualiza watermarks via Delta MERGE
-│       ├── nb_01_raw_to_bronze.py               # Raw (Parquet) -> Bronze (Delta particionado)
-│       ├── nb_02_bronze_to_silver.py            # Bronze -> Silver (limpeza, dedup e MERGE)
-│       └── nb_03_silver_to_gold.py              # Silver -> Gold (Star Schema + MERGE incremental)
+├── fabric_workspace/
+│   └── Projeto Serra Alta Fabric Lakehouse/     # Sincronizado via Fabric Git Integration
+│       ├── data_lakehouse.Lakehouse/            # Definição e metadados do Lakehouse
+│       ├── nb_00_get_watermarks.Notebook/       # Lê/inicializa meta.watermark_control
+│       ├── nb_00_update_watermarks.Notebook/    # Atualiza watermarks via Delta MERGE
+│       ├── nb_01_raw_to_bronze.Notebook/        # Raw (Parquet) -> Bronze (Delta particionado)
+│       ├── nb_02_bronze_to_silver.Notebook/     # Bronze -> Silver (limpeza, dedup e MERGE)
+│       ├── nb_03_silver_to_gold.Notebook/       # Silver -> Gold (Star Schema + MERGE incremental)
+│       ├── pl_ingest_postgres_raw.DataPipeline/ # Ingestão metadata-driven com Watermark
+│       ├── pl_raw_to_bronze.DataPipeline/       # Orquestra nb_01_raw_to_bronze
+│       ├── pl_bronze_to_silver.DataPipeline/    # Orquestra nb_02_bronze_to_silver
+│       ├── pl_silver_to_gold.DataPipeline/      # Orquestra nb_03_silver_to_gold
+│       └── pl_orchestrator.DataPipeline/        # Pipeline Orquestrador principal
 │
 └── postgres/
     ├── sql/
@@ -192,14 +198,14 @@ Pipeline *metadata-driven* no Microsoft Fabric responsável por extrair apenas o
 
 # ⚙ Orquestração com Microsoft Fabric Data Pipelines
 
-Todo o fluxo é coordenado pelo pipeline **`pl_master_orchestrator`**, que encadeia os pipelines filhos por dependência de sucesso (*On Completion / Succeeded*):
+Todo o fluxo é coordenado pelo pipeline **`pl_orchestrator`**, que encadeia os pipelines filhos por dependência de sucesso (*On Completion / Succeeded*):
 
 1. **`pl_ingest_postgres_raw`:** extração incremental do Neon PostgreSQL para `Files/raw/`.
 2. **`pl_raw_to_bronze`:** carga particionada e idempotente para `bronze.*` (`nb_01_raw_to_bronze`).
 3. **`pl_bronze_to_silver`:** limpeza, deduplicação e `MERGE` em `silver.*` (`nb_02_bronze_to_silver`).
 4. **`pl_silver_to_gold`:** atualização incremental do Star Schema em `gold.*` (`nb_03_silver_to_gold`).
 
-<img width="1917" height="852" alt="Pipeline Orquestrador pl_master_orchestrator" src="https://github.com/user-attachments/assets/ee51d9d6-862e-4783-b6f4-b3e9368ec9e8" />
+<img width="1917" height="852" alt="Pipeline Orquestrador pl_orchestrator" src="https://github.com/user-attachments/assets/ee51d9d6-862e-4783-b6f4-b3e9368ec9e8" />
 
 ---
 
@@ -223,14 +229,13 @@ Todo o fluxo é coordenado pelo pipeline **`pl_master_orchestrator`**, que encad
 
 ## 2. Configurar no Microsoft Fabric
 
-1. Crie um Lakehouse (`data_lakehouse`) com **Schemas habilitados** e crie os schemas `bronze`, `silver` e `gold` (o schema `meta` é criado automaticamente pelo `nb_00_get_watermarks`).
-2. Importe/crie os 5 Notebooks da pasta `fabric/notebooks/` vinculando o `data_lakehouse` e marcando as células indicadas como *Parameter cell*.
-3. Configure os pipelines seguindo os guias passo a passo em `docs/`:
+1. Conecte o Workspace ao repositório usando **Fabric Git Integration** apontando para `/fabric_workspace` (para importar automaticamente o `data_lakehouse`, os 5 Notebooks e os 5 Pipelines) — ou siga os guias em `docs/`:
    * [01_ingest_watermark_guide.md](docs/01_ingest_watermark_guide.md)
    * [02_raw_to_bronze_guide.md](docs/02_raw_to_bronze_guide.md)
    * [03_bronze_to_silver_guide.md](docs/03_bronze_to_silver_guide.md)
    * [04_silver_to_gold_and_orchestrator_guide.md](docs/04_silver_to_gold_and_orchestrator_guide.md)
-4. Execute o **`pl_master_orchestrator`** e valide os indicadores na camada Gold com as consultas SQL de verificação descritas no guia 04.
+2. Configure as conexões no Fabric (Neon PostgreSQL + `Fabric Data Pipelines` para o orquestrador) e execute o **`pl_orchestrator`**.
+3. Valide os indicadores na camada Gold com as consultas SQL de verificação descritas no guia 04.
 
 ---
 
@@ -240,7 +245,7 @@ Todo o fluxo é coordenado pelo pipeline **`pl_master_orchestrator`**, que encad
 * **Idempotência & Janela Fechada:** uso de `replaceWhere` por data na Bronze e comparação `> last_watermark AND <= new_watermark` na origem, evitando duplicações ou perda de dados em reprocessamentos.
 * **Orquestração Modular:** separação clara por responsabilidade (`pl_ingest_postgres_raw`, `pl_raw_to_bronze`, `pl_bronze_to_silver`, `pl_silver_to_gold`), permitindo reexecuções isoladas.
 * **Segurança de Credenciais:** connection strings isoladas em `.env` (protegido pelo `.gitignore`) com modelo `.env.example` documentado.
-* **Organização de Repositório:** código versionado por etapa via *feature branches* e *Pull Requests*, com documentação técnica dedicada em `docs/`.
+* **Organização & GitOps no Fabric:** sincronização nativa do Workspace via **Fabric Git Integration** (versionando Notebooks e JSONs dos Pipelines em `fabric_workspace/`) + fluxo com *feature branches* e *Pull Requests*.
 
 ---
 
@@ -248,8 +253,8 @@ Todo o fluxo é coordenado pelo pipeline **`pl_master_orchestrator`**, que encad
 
 * Conexão da camada Gold (`gold.fact_*` e `gold.dim_*`) a um **Semantic Model / Power BI** em modo **Direct Lake** para dashboards executivos (Receita, Margem, MRR, Churn e Taxas de Gateway).
 * Implementação de **SCD Type 2** na `gold.dim_customers` para rastrear histórico de mudanças de cidade/segmento ao longo do tempo.
-* Configuração de alertas automáticos de falha no `pl_master_orchestrator` (via Outlook/Teams no Fabric Data Pipeline).
-* Integração contínua nativa do Workspace com **Fabric Git Integration** e adição de testes automatizados de qualidade de dados com Pytest.
+* Configuração de alertas automáticos de falha no `pl_orchestrator` (via Outlook/Teams no Fabric Data Pipeline).
+* Adição de testes automatizados de qualidade de dados com **Pytest** e **GitHub Actions (CI)**.
 
 ---
 

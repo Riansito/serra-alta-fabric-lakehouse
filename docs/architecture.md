@@ -10,7 +10,7 @@ Em vez de construir um único pipeline monolítico, a arquitetura é dividida po
 
 ```mermaid
 flowchart TB
-    ORCH["pl_master_orchestrator<br/>(Orquestrador Principal)"]
+    ORCH["pl_orchestrator<br/>(Orquestrador Principal)"]
     ING["pl_ingest_postgres_raw<br/>(Postgres -> Files/raw)"]
     NB1["nb_01_raw_to_bronze<br/>(Raw -> Delta Bronze)"]
     NB2["nb_02_bronze_to_silver<br/>(Bronze -> Delta Silver)"]

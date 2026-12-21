@@ -27,12 +27,12 @@ Este guia mostra como evoluir o pipeline `pl_ingest_postgres_raw` da **v1 (carga
 
 1. No seu Workspace do Fabric, crie um Notebook chamado **`nb_00_get_watermarks`**:
    - Conecte o Lakehouse **`data_lakehouse`** no painel esquerdo (*Lakehouses → Add*).
-   - Cole o código de [nb_00_get_watermarks.py](../fabric/notebooks/nb_00_get_watermarks.py).
+   - Cole o código de [nb_00_get_watermarks](../fabric_workspace/Projeto%20Serra%20Alta%20Fabric%20Lakehouse/nb_00_get_watermarks.Notebook/notebook-content.py).
    - Rode o Notebook **uma vez manualmente** para criar o schema `meta` e a tabela `meta.watermark_control` (com as 9 tabelas iniciando em `1900-01-01 00:00:00.000000`).
 
 2. Crie um segundo Notebook chamado **`nb_00_update_watermarks`**:
    - Conecte o Lakehouse **`data_lakehouse`** nele também.
-   - Cole o código de [nb_00_update_watermarks.py](../fabric/notebooks/nb_00_update_watermarks.py).
+   - Cole o código de [nb_00_update_watermarks](../fabric_workspace/Projeto%20Serra%20Alta%20Fabric%20Lakehouse/nb_00_update_watermarks.Notebook/notebook-content.py).
    - **Passo obrigatório:** na célula que tem `updates_json = "[]"`, clique nos **`...`** no canto da célula e marque **Toggle parameter cell** (*Alternar célula de parâmetro*).
 
 ---

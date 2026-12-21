@@ -2,7 +2,7 @@
 
 Este guia fecha o fluxo ponta a ponta do projeto **Serra Alta Coffee Co.**:
 1. Criação e validação da camada **Gold incremental (`MERGE`)** (**Star Schema** com 5 Dimensões + 3 Fatos).
-2. Montagem do **`pl_master_orchestrator`** para rodar todo o fluxo em sequência.
+2. Montagem do **`pl_orchestrator`** para rodar todo o fluxo em sequência.
 3. Teste prático da **carga incremental ponta a ponta** simulando um novo dia no Neon.
 
 > **Como a Gold funciona de forma incremental:**
@@ -13,7 +13,7 @@ Este guia fecha o fluxo ponta a ponta do projeto **Serra Alta Coffee Co.**:
 ## Parte 1 — Criar e Testar o Notebook `nb_03_silver_to_gold`
 
 1. No seu Workspace do Fabric, crie o Notebook **`nb_03_silver_to_gold`** e vincule o **`data_lakehouse`**.
-2. Cole o código de [nb_03_silver_to_gold.py](../fabric/notebooks/nb_03_silver_to_gold.py).
+2. Cole o código de [nb_03_silver_to_gold](../fabric_workspace/Projeto%20Serra%20Alta%20Fabric%20Lakehouse/nb_03_silver_to_gold.Notebook/notebook-content.py).
 3. Na primeira célula (`execution_date = ""`), clique nos **`...`** → **Alternar célula de parâmetro** (*Toggle parameter cell*).
 4. Clique em **Executar tudo** (*Run all*).
 
@@ -71,9 +71,9 @@ ORDER BY valor_bruto DESC;
 
 ---
 
-## Parte 2 — Montar o Pipeline Orquestrador (`pl_master_orchestrator`)
+## Parte 2 — Montar o Pipeline Orquestrador (`pl_orchestrator`)
 
-Crie um novo Data Pipeline chamado **`pl_master_orchestrator`** conectando as 4 etapas em sequência (setinha verde entre cada uma):
+Crie um novo Data Pipeline chamado **`pl_orchestrator`** conectando as 4 etapas em sequência (setinha verde entre cada uma):
 
 ```text
 [ Invocar pipeline: pl_ingest_postgres_raw ]
@@ -102,7 +102,7 @@ Crie um novo Data Pipeline chamado **`pl_master_orchestrator`** conectando as 4 
    ```bash
    uv run --with "psycopg[binary]" --with faker --with python-dotenv python3 postgres/seed/generate_data.py --mode incremental --date 2026-12-18
    ```
-2. Execute o **`pl_master_orchestrator`** no Fabric.
+2. Execute o **`pl_orchestrator`** no Fabric.
 3. Confira na saída:
    - `pl_ingest_postgres_raw` vai copiar **apenas** as tabelas que receberam alterações (`customers`, `orders`, `order_items`, `payments`) para a pasta de hoje na `Files/raw/`;
    - `nb_01_raw_to_bronze` vai gravar somente a partição nova de hoje na Bronze (dando `[SKIP]` nas tabelas estáticas como `farms` e `stores`);
