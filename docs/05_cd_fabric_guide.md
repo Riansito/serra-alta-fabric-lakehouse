@@ -25,13 +25,13 @@ Este guia mostra como configurar o **CD** com **GitHub Actions + `fabric-cicd`**
 
 ## 3. Criar o Workspace de Produção (`Serra Alta - Prod`)
 
-1. No Fabric, crie um novo Workspace chamado **`Serra Alta - Prod`** usando sua capacidade Trial/Fabric.
-   *(Manter `Dev` conectado ao Git e `Prod` recebendo o CD evita conflitos de sincronização.)*
-2. Abra o **`Serra Alta - Prod`** → **Gerenciar acesso** → **+ Adicionar pessoas ou grupos**.
-3. Pesquise por **`sp-fabric-serra-alta`** e atribua a função **Membro** (*Member*) ou **Colaborador** (*Contributor*).
-4. Copie o **Workspace ID** da URL do navegador (`.../groups/<FABRIC_WORKSPACE_ID>/...`).
+1. No Fabric, crie um novo Workspace chamado **`Serra Alta - Prod`**.
+2. Abra **Configurações de workspace → Tipo de workspace** e vincule-o à sua capacidade **Avaliação (Trial)** ou Fabric *(obrigatório para publicar Lakehouse/Notebooks via API)*.
+3. Abra o **`Serra Alta - Prod`** → **Gerenciar acesso** → **+ Adicionar pessoas ou grupos**.
+4. Pesquise por **`sp-fabric-serra-alta`** e atribua a função **Membro** (*Member*) ou **Colaborador** (*Contributor*).
+5. Copie **apenas o GUID do Workspace** na URL do navegador (`.../groups/`**`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`**`/list` — sem `https://` nem `/list`).
 
-> **Dica (Conexões compartilhadas):** em **engrenagem ⚙️ → Gerenciar conexões e gateways**, compartilhe as conexões do Neon PostgreSQL, Lakehouse e `Fabric Data Pipelines` com o `sp-fabric-serra-alta` (função *User*) caso queira disparar os pipelines pelo Service Principal em Produção.
+> **Obrigatório para Pipelines com conexões (`pl_ingest_postgres_raw` e `pl_orchestrator`):** em **engrenagem ⚙️ (ou `...`) → Gerenciar conexões e gateways → Gerenciar usuários**, compartilhe as 3 conexões (Neon PostgreSQL, Lakehouse e `conn_fabric_pipelines`) com o `sp-fabric-serra-alta` (função *Usuário* / *Share*).
 
 ---
 

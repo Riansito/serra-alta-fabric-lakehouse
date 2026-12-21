@@ -34,6 +34,7 @@ O objetivo deste projeto é construir um pipeline **modular, idempotente e incre
 * Modelar a camada **Gold** em **Star Schema** (5 Dimensões + 3 Fatos) com atualização **incremental via `MERGE`** e *surrogate keys* estáveis.
 * Orquestrar todo o fluxo de forma modular e dependente através do pipeline **`pl_orchestrator`** no Microsoft Fabric, com versionamento nativo via **Fabric Git Integration**.
 * Garantir qualidade de código, integridade estrutural dos artefatos do Fabric e validação das transformações Silver com **CI automatizado (GitHub Actions, Ruff e Pytest + PySpark local)**.
+* Automatizar o **CD (Deploy Contínuo)** para promover o `data_lakehouse`, os 5 Notebooks e os 5 Pipelines de `Dev` para o workspace **`Serra Alta - Prod`** usando **`fabric-cicd`** e Service Principal (Microsoft Entra ID).
 
 ---
 
@@ -75,6 +76,7 @@ flowchart LR
 * `Ruff` (linter e verificação de qualidade de código)
 * `Pytest` (testes unitários, estruturais e PySpark local)
 * `fabric-cicd` & `azure-identity` (Deploy Contínuo automatizado no Microsoft Fabric)
+* Microsoft Entra ID (App Registration / Service Principal)
 * Git, GitHub e **GitHub Actions** (CI/CD completo)
 
 ---
@@ -255,6 +257,24 @@ Todo o fluxo é coordenado pelo pipeline **`pl_orchestrator`**, que encadeia os 
 4. **`pl_silver_to_gold`:** atualização incremental do Star Schema em `gold.*` (`nb_03_silver_to_gold`).
 
 <img width="1917" height="852" alt="Pipeline Orquestrador pl_orchestrator" src="https://github.com/user-attachments/assets/ee51d9d6-862e-4783-b6f4-b3e9368ec9e8" />
+
+---
+
+# 🔁 CI/CD Automatizado (GitHub Actions & `fabric-cicd`)
+
+O repositório conta com dois workflows em `.github/workflows/`:
+
+1. **Integração Contínua — [ci.yml](.github/workflows/ci.yml):**
+   * Dispara automaticamente em `push` e `Pull Request`.
+   * Executa **Ruff** (`ruff check .`) para qualidade de código Python.
+   * Executa **Pytest** (12 testes) validando:
+     * integridade de todos os JSONs e `.platform` de `fabric_workspace/`;
+     * consistência dos `logicalId`s entre `pl_orchestrator`, pipelines filhos e notebooks;
+     * regras de negócio do gerador OLTP (`generate_data.py`);
+     * funções reais de limpeza e deduplicação da Silver (`nb_02_bronze_to_silver`) usando **PySpark local**.
+2. **Deploy Contínuo — [cd.yml](.github/workflows/cd.yml):**
+   * Dispara automaticamente em merges na `main` que alterem `fabric_workspace/**` (ou manualmente via `workflow_dispatch`).
+   * Autentica via **Service Principal (Microsoft Entra ID)** e executa [scripts/deploy_fabric.py](scripts/deploy_fabric.py) com **`fabric-cicd`**, publicando automaticamente `Lakehouse`, `Notebooks` e `DataPipelines` no workspace de Produção (**`Serra Alta - Prod`**).
 
 ---
 
