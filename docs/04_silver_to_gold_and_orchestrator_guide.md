@@ -13,7 +13,7 @@ Este guia fecha o fluxo ponta a ponta do projeto **Serra Alta Coffee Co.**:
 ## Parte 1 — Criar e Testar o Notebook `nb_03_silver_to_gold`
 
 1. No seu Workspace do Fabric, crie o Notebook **`nb_03_silver_to_gold`** e vincule o **`data_lakehouse`**.
-2. Cole o código de [nb_03_silver_to_gold](../fabric_workspace/Projeto%20Serra%20Alta%20Fabric%20Lakehouse/nb_03_silver_to_gold.Notebook/notebook-content.py).
+2. Cole o código de [nb_03_silver_to_gold](../fabric_workspace/notebooks/nb_03_silver_to_gold.Notebook/notebook-content.py).
 3. Na primeira célula (`execution_date = ""`), clique nos **`...`** → **Alternar célula de parâmetro** (*Toggle parameter cell*).
 4. Clique em **Executar tudo** (*Run all*).
 

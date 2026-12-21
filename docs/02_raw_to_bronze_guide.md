@@ -1,6 +1,6 @@
 # Guia Passo a Passo — Raw → Bronze (`nb_01_raw_to_bronze`)
 
-Este guia explica como criar, configurar e testar a camada **Bronze** no Microsoft Fabric usando o Notebook [nb_01_raw_to_bronze](../fabric_workspace/Projeto%20Serra%20Alta%20Fabric%20Lakehouse/nb_01_raw_to_bronze.Notebook/notebook-content.py).
+Este guia explica como criar, configurar e testar a camada **Bronze** no Microsoft Fabric usando o Notebook [nb_01_raw_to_bronze](../fabric_workspace/notebooks/nb_01_raw_to_bronze.Notebook/notebook-content.py).
 
 ---
 
@@ -28,7 +28,7 @@ Este guia explica como criar, configurar e testar a camada **Bronze** no Microso
 1. No seu Workspace do Fabric, clique em **+ Novo item → Notebook**.
 2. Renomeie para **`nb_01_raw_to_bronze`**.
 3. No painel esquerdo (**Lakehouses → Add**), conecte o **`data_lakehouse`**.
-4. Cole o código de [nb_01_raw_to_bronze](../fabric_workspace/Projeto%20Serra%20Alta%20Fabric%20Lakehouse/nb_01_raw_to_bronze.Notebook/notebook-content.py) nas células do Notebook.
+4. Cole o código de [nb_01_raw_to_bronze](../fabric_workspace/notebooks/nb_01_raw_to_bronze.Notebook/notebook-content.py) nas células do Notebook.
 5. **Marque a célula de parâmetro:**
    - Na primeira célula (`execution_date = ""`), clique nos **`...`** no canto direito → **Alternar célula de parâmetro** (*Toggle parameter cell*).
 6. **Qual data usar no primeiro teste?**

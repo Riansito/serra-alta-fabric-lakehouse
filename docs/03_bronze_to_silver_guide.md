@@ -1,6 +1,6 @@
 # Guia Passo a Passo — Bronze → Silver (`nb_02_bronze_to_silver`)
 
-Este guia explica como criar e executar a camada **Silver** no Microsoft Fabric usando o Notebook [nb_02_bronze_to_silver](../fabric_workspace/Projeto%20Serra%20Alta%20Fabric%20Lakehouse/nb_02_bronze_to_silver.Notebook/notebook-content.py).
+Este guia explica como criar e executar a camada **Silver** no Microsoft Fabric usando o Notebook [nb_02_bronze_to_silver](../fabric_workspace/notebooks/nb_02_bronze_to_silver.Notebook/notebook-content.py).
 
 ---
 
@@ -25,7 +25,7 @@ Este guia explica como criar e executar a camada **Silver** no Microsoft Fabric 
 ## Como criar e testar no Microsoft Fabric
 
 1. No seu Workspace do Fabric, crie um Notebook chamado **`nb_02_bronze_to_silver`** e conecte o **`data_lakehouse`**.
-2. Cole o código de [nb_02_bronze_to_silver](../fabric_workspace/Projeto%20Serra%20Alta%20Fabric%20Lakehouse/nb_02_bronze_to_silver.Notebook/notebook-content.py).
+2. Cole o código de [nb_02_bronze_to_silver](../fabric_workspace/notebooks/nb_02_bronze_to_silver.Notebook/notebook-content.py).
 3. Na primeira célula (`execution_date = ""`), clique nos **`...`** → **Alternar célula de parâmetro** (*Toggle parameter cell*).
 4. **Qual data informar no teste:**
    - Use a mesma data da partição que você carregou na Bronze (por exemplo, `"2026-12-16"` ou `"2026-12-17"`).

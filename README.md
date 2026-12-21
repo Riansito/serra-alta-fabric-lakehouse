@@ -90,14 +90,15 @@ serra-alta-fabric-lakehouse/
 │   ├── 03_bronze_to_silver_guide.md             # Guia da camada Silver (limpeza e MERGE)
 │   └── 04_silver_to_gold_and_orchestrator_guide.md # Guia da camada Gold e do Orquestrador
 │
-├── fabric_workspace/
-│   └── Projeto Serra Alta Fabric Lakehouse/     # Sincronizado via Fabric Git Integration
-│       ├── data_lakehouse.Lakehouse/            # Definição e metadados do Lakehouse
-│       ├── nb_00_get_watermarks.Notebook/       # Lê/inicializa meta.watermark_control
-│       ├── nb_00_update_watermarks.Notebook/    # Atualiza watermarks via Delta MERGE
-│       ├── nb_01_raw_to_bronze.Notebook/        # Raw (Parquet) -> Bronze (Delta particionado)
-│       ├── nb_02_bronze_to_silver.Notebook/     # Bronze -> Silver (limpeza, dedup e MERGE)
-│       ├── nb_03_silver_to_gold.Notebook/       # Silver -> Gold (Star Schema + MERGE incremental)
+├── fabric_workspace/                            # Sincronizado via Fabric Git Integration
+│   ├── data_lakehouse.Lakehouse/                # Definição e metadados do Lakehouse
+│   ├── notebooks/
+│   │   ├── nb_00_get_watermarks.Notebook/       # Lê/inicializa meta.watermark_control
+│   │   ├── nb_00_update_watermarks.Notebook/    # Atualiza watermarks via Delta MERGE
+│   │   ├── nb_01_raw_to_bronze.Notebook/        # Raw (Parquet) -> Bronze (Delta particionado)
+│   │   ├── nb_02_bronze_to_silver.Notebook/     # Bronze -> Silver (limpeza, dedup e MERGE)
+│   │   └── nb_03_silver_to_gold.Notebook/       # Silver -> Gold (Star Schema + MERGE incremental)
+│   └── pipelines/
 │       ├── pl_ingest_postgres_raw.DataPipeline/ # Ingestão metadata-driven com Watermark
 │       ├── pl_raw_to_bronze.DataPipeline/       # Orquestra nb_01_raw_to_bronze
 │       ├── pl_bronze_to_silver.DataPipeline/    # Orquestra nb_02_bronze_to_silver
