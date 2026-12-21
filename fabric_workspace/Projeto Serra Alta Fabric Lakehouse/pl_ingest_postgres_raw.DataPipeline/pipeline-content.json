@@ -1,0 +1,227 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "ForEach",
+        "typeProperties": {
+          "items": {
+            "value": "@json(activity('nb_00_get_watermarks').output.result.exitValue)",
+            "type": "Expression"
+          },
+          "activities": [
+            {
+              "type": "Lookup",
+              "typeProperties": {
+                "source": {
+                  "type": "PostgreSqlSource",
+                  "query": {
+                    "value": "SELECT TO_CHAR(COALESCE(MAX(@{item().watermark_col}), TIMESTAMP '1900-01-01 00:00:00'), 'YYYY-MM-DD HH24:MI:SS.US') AS new_watermark FROM public.@{item().table_name}",
+                    "type": "Expression"
+                  },
+                  "queryTimeout": "02:00:00"
+                },
+                "datasetSettings": {
+                  "type": "PostgreSqlTable",
+                  "schema": [],
+                  "externalReferences": {
+                    "connection": "391346a8-e320-47ac-b59a-3592bb2d1f6a"
+                  },
+                  "annotations": []
+                }
+              },
+              "policy": {
+                "timeout": "0.12:00:00",
+                "retry": 0,
+                "retryIntervalInSeconds": 30,
+                "secureInput": false,
+                "secureOutput": false
+              },
+              "name": "Lookup_Max_Watermark",
+              "dependsOn": []
+            },
+            {
+              "type": "IfCondition",
+              "typeProperties": {
+                "expression": {
+                  "value": "@greater(activity('Lookup_Max_Watermark').output.firstRow.new_watermark, item().last_watermark)",
+                  "type": "Expression"
+                },
+                "ifTrueActivities": [
+                  {
+                    "type": "Copy",
+                    "typeProperties": {
+                      "source": {
+                        "type": "PostgreSqlSource",
+                        "query": {
+                          "value": "SELECT * FROM public.@{item().table_name} WHERE @{item().watermark_col} > TIMESTAMP '@{item().last_watermark}' AND @{item().watermark_col} <= TIMESTAMP '@{activity('Lookup_Max_Watermark').output.firstRow.new_watermark}'",
+                          "type": "Expression"
+                        },
+                        "queryTimeout": "02:00:00",
+                        "datasetSettings": {
+                          "type": "PostgreSqlTable",
+                          "schema": [],
+                          "externalReferences": {
+                            "connection": "391346a8-e320-47ac-b59a-3592bb2d1f6a"
+                          },
+                          "annotations": []
+                        }
+                      },
+                      "sink": {
+                        "type": "ParquetSink",
+                        "formatSettings": {
+                          "type": "ParquetWriteSettings",
+                          "enableVertiParquet": true
+                        },
+                        "storeSettings": {
+                          "type": "LakehouseWriteSettings"
+                        },
+                        "datasetSettings": {
+                          "type": "Parquet",
+                          "typeProperties": {
+                            "location": {
+                              "type": "LakehouseLocation",
+                              "folderPath": "raw/postgres/@{item().table_name}/ano=@{formatDateTime(addHours(utcNow(), -3), 'yyyy')}/mes=@{formatDateTime(addHours(utcNow(), -3), 'MM')}/dia=@{formatDateTime(addHours(utcNow(), -3), 'dd')}",
+                              "fileName": {
+                                "value": "@{item().table_name}_@{formatDateTime(addHours(utcNow(), -3), 'yyyyMMdd_HHmmss')}.parquet",
+                                "type": "Expression"
+                              }
+                            },
+                            "compressionCodec": "snappy"
+                          },
+                          "schema": [],
+                          "connectionSettings": {
+                            "name": "data_lakehouse",
+                            "properties": {
+                              "type": "Lakehouse",
+                              "typeProperties": {
+                                "artifactId": "f667e41d-c80a-a142-484b-1f9c64931126",
+                                "workspaceId": "00000000-0000-0000-0000-000000000000",
+                                "rootFolder": "Files"
+                              },
+                              "externalReferences": {
+                                "connection": "99833b26-8e19-4a7a-9e60-ac7710a15f73"
+                              },
+                              "annotations": []
+                            }
+                          },
+                          "annotations": []
+                        }
+                      },
+                      "translator": {
+                        "type": "TabularTranslator",
+                        "typeConversion": true,
+                        "typeConversionSettings": {
+                          "allowDataTruncation": true,
+                          "treatBooleanAsNumber": false
+                        }
+                      },
+                      "enableStaging": false
+                    },
+                    "policy": {
+                      "timeout": "0.12:00:00",
+                      "retry": 0,
+                      "retryIntervalInSeconds": 30,
+                      "secureInput": false,
+                      "secureOutput": false
+                    },
+                    "name": "Copy data1_copy1",
+                    "dependsOn": []
+                  },
+                  {
+                    "type": "AppendVariable",
+                    "typeProperties": {
+                      "variableName": "var_watermark_updates",
+                      "value": "@json(concat('{\"table_name\":\"', item().table_name, '\",\"new_watermark\":\"', activity('Lookup_Max_Watermark').output.firstRow.new_watermark, '\"}'))"
+                    },
+                    "name": "var_watermark_updates",
+                    "dependsOn": [
+                      {
+                        "activity": "Copy data1_copy1",
+                        "dependencyConditions": [
+                          "Succeeded"
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "ifFalseActivities": []
+              },
+              "name": "If_Has_New_Data",
+              "dependsOn": [
+                {
+                  "activity": "Lookup_Max_Watermark",
+                  "dependencyConditions": [
+                    "Succeeded"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "name": "ForEach1",
+        "dependsOn": [
+          {
+            "activity": "nb_00_get_watermarks",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "cca1860f-8664-9a0b-430b-c29f5256ace3",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "nb_00_get_watermarks",
+        "dependsOn": []
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "1212b180-f200-abfc-4796-a7fc1c5368c2",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "updates_json": {
+              "value": {
+                "value": "@string(variables('var_watermark_updates'))",
+                "type": "Expression"
+              },
+              "type": "string"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "nb_00_update_watermarks",
+        "dependsOn": [
+          {
+            "activity": "ForEach1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ],
+    "variables": {
+      "var_watermark_updates": {
+        "type": "Array",
+        "defaultValue": []
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "17cf2749-82f6-9db2-435b-d44339a5bb0c",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "execution_date": {
+              "value": "",
+              "type": "string"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "nb_02_bronze_to_silver",
+        "dependsOn": []
+      }
+    ]
+  }
+}
