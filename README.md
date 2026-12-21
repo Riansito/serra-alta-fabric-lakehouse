@@ -123,7 +123,34 @@ serra-alta-fabric-lakehouse/
 * **Transacionais & Eventos:** `subscriptions`, `orders`, `order_items`, `payments`
 
 ## Camada Raw (`Files/raw/postgres/`)
-Landing zone no OneLake em arquivos **Parquet**, organizados por tabela e data de extração (`ano=YYYY/mes=MM/dia=DD/`), armazenando apenas o delta extraído em cada execução.
+Landing zone no OneLake (área **Arquivos / Files** do `data_lakehouse`) em formato **Parquet**, particionada por tabela e data de extração no horário de Brasília (`-03:00`). Como o pipeline usa Watermark, na carga inicial todas as 9 tabelas são gravadas; nos dias seguintes, apenas as tabelas que tiveram novos registros ou atualizações recebem arquivos na pasta do dia:
+
+```text
+Files/
+└── raw/
+    └── postgres/
+        ├── customers/
+        │   ├── ano=2026/mes=12/dia=16/
+        │   │   └── customers_20261216_140510.parquet   # Carga inicial
+        │   └── ano=2026/mes=12/dia=18/
+        │       └── customers_20261218_152812.parquet   # Apenas delta do dia 18
+        ├── farms/
+        │   └── ano=2026/mes=12/dia=16/
+        │       └── farms_20261216_140512.parquet       # Sem mudanças depois -> não gera dia=18
+        ├── order_items/
+        │   ├── ano=2026/mes=12/dia=16/...
+        │   └── ano=2026/mes=12/dia=18/...
+        ├── orders/
+        │   ├── ano=2026/mes=12/dia=16/...
+        │   └── ano=2026/mes=12/dia=18/...
+        ├── payments/
+        │   ├── ano=2026/mes=12/dia=16/...
+        │   └── ano=2026/mes=12/dia=18/...
+        ├── products/
+        ├── stores/
+        ├── subscription_plans/
+        └── subscriptions/
+```
 
 ## Camada Bronze (`bronze.*`)
 Tabelas Delta com os dados fiéis à origem + metadados técnicos (`_ingestion_date`, `_ingestion_ts`, `_source_system`, `_source_file`), particionadas por `_ingestion_date`:
