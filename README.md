@@ -74,7 +74,8 @@ flowchart LR
 * `uv` (gerenciador de dependências Python)
 * `Ruff` (linter e verificação de qualidade de código)
 * `Pytest` (testes unitários, estruturais e PySpark local)
-* Git, GitHub e **GitHub Actions** (Integração Contínua - CI)
+* `fabric-cicd` & `azure-identity` (Deploy Contínuo automatizado no Microsoft Fabric)
+* Git, GitHub e **GitHub Actions** (CI/CD completo)
 
 ---
 
@@ -90,14 +91,16 @@ serra-alta-fabric-lakehouse/
 │
 ├── .github/
 │   └── workflows/
-│       └── ci.yml                               # Pipeline de CI (Ruff + Pytest no GitHub Actions)
+│       ├── ci.yml                               # Pipeline de CI (Ruff + Pytest no GitHub Actions)
+│       └── cd.yml                               # Pipeline de CD (Deploy via fabric-cicd para Prod)
 │
 ├── docs/
 │   ├── architecture.md                          # Panorama detalhado da arquitetura e modelagem
 │   ├── 01_ingest_watermark_guide.md             # Guia da ingestão incremental via Watermark
 │   ├── 02_raw_to_bronze_guide.md                # Guia da camada Bronze particionada
 │   ├── 03_bronze_to_silver_guide.md             # Guia da camada Silver (limpeza e MERGE)
-│   └── 04_silver_to_gold_and_orchestrator_guide.md # Guia da camada Gold e do Orquestrador
+│   ├── 04_silver_to_gold_and_orchestrator_guide.md # Guia da camada Gold e do Orquestrador
+│   └── 05_cd_fabric_guide.md                    # Guia do Deploy Contínuo (CD) com fabric-cicd
 │
 ├── fabric_workspace/                            # Sincronizado via Fabric Git Integration
 │   ├── data_lakehouse.Lakehouse/                # Definição e metadados do Lakehouse
@@ -120,6 +123,9 @@ serra-alta-fabric-lakehouse/
 │   └── seed/
 │       ├── generate_data.py                     # Carga histórica inicial e simulação de incrementos
 │       └── requirements.txt
+│
+├── scripts/
+│   └── deploy_fabric.py                         # Publicação automatizada via fabric-cicd (CD)
 │
 └── tests/
     ├── conftest.py                              # Fixture de SparkSession local (local[1])
@@ -277,6 +283,7 @@ Todo o fluxo é coordenado pelo pipeline **`pl_orchestrator`**, que encadeia os 
    * [02_raw_to_bronze_guide.md](docs/02_raw_to_bronze_guide.md)
    * [03_bronze_to_silver_guide.md](docs/03_bronze_to_silver_guide.md)
    * [04_silver_to_gold_and_orchestrator_guide.md](docs/04_silver_to_gold_and_orchestrator_guide.md)
+   * [05_cd_fabric_guide.md](docs/05_cd_fabric_guide.md) *(para deploy automático em Produção via GitHub Actions)*
 2. Configure as conexões no Fabric (Neon PostgreSQL + `Fabric Data Pipelines` para o orquestrador) e execute o **`pl_orchestrator`**.
 3. Valide os indicadores na camada Gold com as consultas SQL de verificação descritas no guia 04.
 
@@ -298,6 +305,7 @@ uv run pytest
 * **Segurança de Credenciais:** connection strings isoladas em `.env` (protegido pelo `.gitignore`) com modelo `.env.example` documentado.
 * **Organização & GitOps no Fabric:** sincronização nativa do Workspace via **Fabric Git Integration** (versionando Notebooks e JSONs dos Pipelines em `fabric_workspace/`) + fluxo com *feature branches* e *Pull Requests*.
 * **Integração Contínua (CI):** workflow em `.github/workflows/ci.yml` executando `ruff` e `pytest` a cada push/PR — validando integridade dos `pipeline-content.json` e `logicalId`s do Fabric, lógica do gerador e transformações Silver em PySpark local.
+* **Deploy Contínuo (CD):** workflow em `.github/workflows/cd.yml` utilizando `fabric-cicd` e Service Principal (Microsoft Entra ID) para publicar `Lakehouse`, `Notebooks` e `DataPipelines` automaticamente na promoção para Produção.
 
 ---
 
@@ -306,7 +314,6 @@ uv run pytest
 * Conexão da camada Gold (`gold.fact_*` e `gold.dim_*`) a um **Semantic Model / Power BI** em modo **Direct Lake** para dashboards executivos (Receita, Margem, MRR, Churn e Taxas de Gateway).
 * Implementação de **SCD Type 2** na `gold.dim_customers` para rastrear histórico de mudanças de cidade/segmento ao longo do tempo.
 * Configuração de alertas automáticos de falha no `pl_orchestrator` (via Outlook/Teams no Fabric Data Pipeline).
-* Implementação de **CD (Deploy Contínuo)** automatizado para promoção de workspaces no Fabric (`Dev → Prod` via `fabric-cicd` / APIs do Fabric).
 
 ---
 

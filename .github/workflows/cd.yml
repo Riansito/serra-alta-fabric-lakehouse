@@ -1,0 +1,37 @@
+name: CD - Deploy to Microsoft Fabric
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "fabric_workspace/**"
+      - "scripts/deploy_fabric.py"
+      - ".github/workflows/cd.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy-prod:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Publish Fabric items via fabric-cicd
+        env:
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          FABRIC_WORKSPACE_ID: ${{ secrets.FABRIC_WORKSPACE_ID }}
+          FABRIC_ENVIRONMENT: PROD
+        run: uv run --with fabric-cicd --with azure-identity python3 scripts/deploy_fabric.py
